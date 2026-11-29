@@ -13,6 +13,69 @@ Supported modes are `manual`, `discovery`, `account`, `service`, and `none`.
 
 Pytest-first helpers for testing PiPhi runtime integrations.
 
+## Runtime conformance harness
+
+Install the ASGI/HTTP adapter extra and exercise the same public runtime routes
+that Core uses:
+
+```bash
+pip install "piphi-runtime-testkit-python[asgi]"
+```
+
+```python
+import pytest
+
+from piphi_runtime_testkit_python import (
+    ConformanceProfile,
+    RuntimeHarness,
+    build_command_payload,
+    build_config_payload,
+)
+
+
+@pytest.mark.asyncio
+async def test_actuator_contract(app):
+    config = build_config_payload(
+        config_id="shelly-kitchen",
+        container_id="runtime-123",
+        extra={"host": "192.0.2.10"},
+    )
+    command = build_command_payload(
+        command="refresh",
+        config_id="shelly-kitchen",
+        device_id="shelly-kitchen",
+    )
+    harness = RuntimeHarness.for_asgi(
+        app,
+        headers={
+            "X-Container-Id": "runtime-123",
+            "X-PiPhi-Integration-Token": "test-token",
+        },
+    )
+    async with harness:
+        report = await harness.run_profile(
+            ConformanceProfile.ACTUATOR,
+            config=config,
+            command=command,
+        )
+    report.assert_passed()
+```
+
+Pass an app factory instead of an app to make `await harness.restart()` create a
+fresh process-local runtime. Use `RuntimeHarness.for_http(...)` for a running
+container or process without changing scenario code.
+
+The profiles are intentionally small and readable:
+
+- `basic`: health, auth rejection, config, entities, and deconfigure
+- `monitoring`: basic plus state
+- `actuator`: monitoring plus a supplied command
+- `restorable`: monitoring plus config sync and restart
+- `sidecar`: health-only process conformance
+
+See [the API guide](docs/API.md) for strict contracts, programmable Core
+responses, deterministic waits, and cross-contract checks.
+
 This package exists to make integration tests easier to write, easier to read,
 and easier to debug. It is designed for developers who are building PiPhi
 runtimes and want a simple way to simulate PiPhi Core, build realistic request
@@ -56,9 +119,14 @@ This package gives you helpers for exactly those jobs.
 It includes:
 
 - a local mock Core server that captures outbound HTTP requests
+- an ASGI-first runtime harness with a black-box HTTP seam
+- conformance profiles for common runtime shapes
 - builder functions for runtime headers, `/config` payloads, and `/config/sync` snapshots
+- canonical command builders and command outcome/replay assertions
 - readable assertion helpers for telemetry and event delivery
+- strict entity, telemetry, event, auth, unit, timestamp, and secret-redaction checks
 - a behavior/telemetry conformance gate that catches unusable automation conditions
+- manifest/runtime/behavior/observed-output cross-contract checks
 - a pytest plugin so the fixtures are available automatically
 
 It does not try to replace:
@@ -716,8 +784,8 @@ client.post("/config", json=payload, headers=headers)
 client.post("/telemetry/example")
 client.post("/events/example")
 
-wait_for(lambda: len(mock_core.telemetry_requests) >= 1)
-wait_for(lambda: len(mock_core.event_requests) >= 1)
+    await wait_for_telemetry(mock_core, device_id="sensor-1")
+    await wait_for_event(mock_core, event_type="device.configured")
 
 telemetry_request = mock_core.assert_telemetry_sent(device_id="sensor-1")
 event_request = mock_core.assert_event_sent(
@@ -839,8 +907,8 @@ Symptom:
 Fix:
 
 - wait for delivery to complete before asserting
-- use a polling helper like the `wait_for(...)` function in
-  [`tests/test_fastapi_runtime_example.py`](./tests/test_fastapi_runtime_example.py)
+- use `await wait_for_telemetry(...)` or `await wait_for_event(...)`; both wait
+  on Mock Core request notifications instead of test-owned sleeps
 
 ## Troubleshooting
 
@@ -893,12 +961,28 @@ That usually means your runtime is using the wrong endpoint path.
 Top-level exports:
 
 - `CapturedRequest`
+- `CommandPayload`
+- `ConformanceCheck`, `ConformanceProfile`, `ConformanceReport`
+- `RuntimeHarness`, `RuntimeResponse`, `RuntimeTransport`, `HttpxRuntimeTransport`
 - `MockCoreServer`
+- `assert_command_failure`, `assert_command_replay`, `assert_command_success`
+- `assert_cross_contract`
+- `assert_entities_response`
 - `assert_event_sent`
+- `assert_event_payload`
+- `assert_never_event`, `assert_never_request`, `assert_never_telemetry`
+- `assert_onboarding_declaration`
+- `assert_state_refresh_response`
 - `assert_telemetry_sent`
+- `assert_telemetry_payload`
+- `assert_behavior_conditions_match_telemetry`
+- `assert_camera_capability`, `assert_public_camera_message_redacted`
+- `build_command_payload`
 - `build_config_payload`
 - `build_config_snapshot`
+- `build_core_config_row`
 - `build_runtime_headers`
+- `wait_for_event`, `wait_for_request`, `wait_for_telemetry`
 
 Pytest fixtures:
 

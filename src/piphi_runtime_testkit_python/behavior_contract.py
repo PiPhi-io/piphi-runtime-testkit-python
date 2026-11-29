@@ -162,6 +162,10 @@ def _condition_leaves(node: Any) -> Iterable[Mapping[str, Any]]:
         for child in children:
             yield from _condition_leaves(child)
         return
+    if current.get("op") in {"and", "or"} and not any(
+        key in current for key in ("id", "field", "sourceRef", "source_ref")
+    ):
+        return
     yield current
 
 

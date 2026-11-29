@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import time
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -146,15 +145,6 @@ def create_demo_app(*, core_base_url: str) -> tuple[FastAPI, Any]:
     return app, starter
 
 
-def wait_for(condition, *, timeout: float = 2.0) -> None:
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if condition():
-            return
-        time.sleep(0.05)
-    raise AssertionError("Timed out waiting for background delivery to complete.")
-
-
 def test_fastapi_runtime_example_round_trip(mock_core, runtime_headers, config_payload):
     app, starter = create_demo_app(core_base_url=mock_core.base_url)
     with TestClient(app) as client:
@@ -183,8 +173,8 @@ def test_fastapi_runtime_example_round_trip(mock_core, runtime_headers, config_p
         assert "sensor-1" in state_json["entries"]
         assert "sensor-1" in state_json["state_snapshots"]
 
-        wait_for(lambda: len(mock_core.telemetry_requests) >= 1)
-        wait_for(lambda: len(mock_core.event_requests) >= 1)
+        mock_core.wait_for_telemetry(device_id="sensor-1")
+        mock_core.wait_for_event(event_type="device.configured")
 
         telemetry_request = mock_core.assert_telemetry_sent(device_id="sensor-1")
         event_request = mock_core.assert_event_sent(

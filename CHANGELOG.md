@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.0 - 2026-11-29
+
+Added:
+
+- ASGI-first `RuntimeHarness` with a shared HTTP transport seam and lifecycle methods for health, config, config sync, entities, state, commands, deconfigure, and restart
+- readable basic, monitoring, actuator, restorable, and sidecar conformance profiles
+- canonical command payload builders plus success, failure, ambiguous outcome, and replay assertions
+- strict entity, telemetry, event, auth, timestamp, metric, unit, ownership, and secret-canary checks
+- deterministic synchronous and asynchronous request, telemetry, event, and never-wait helpers
+- programmable Mock Core response queues with headers, delays, malformed bodies, disconnects, and runtime-auth enforcement
+- manifest/runtime/behavior/observed-output cross-contract validation
+
+Changed:
+
+- documented all existing public exports, including `assert_onboarding_declaration`
+- preserved existing builders, fixtures, Mock Core setters, and assertion defaults for compatibility
+
 ## 0.1.0
 
 Initial public release of the PiPhi Python runtime testkit.
