@@ -214,7 +214,7 @@ class RuntimeHarness:
     async def state(self, *, refresh: bool = False, request_id: str | None = None) -> RuntimeResponse:
         params: dict[str, Any] = {"refresh": "true"} if refresh else {}
         if request_id:
-            params["request_id"] = request_id
+            params["refresh_request_id"] = request_id
         return await self.request("GET", self.endpoints["state"], params=params)
 
     async def command(self, payload: CommandPayload | Mapping[str, Any]) -> RuntimeResponse:

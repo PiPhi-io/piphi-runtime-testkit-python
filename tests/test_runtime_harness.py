@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
 import pytest
 
 from piphi_runtime_testkit_python import (
@@ -44,8 +44,8 @@ def runtime_factory() -> FastAPI:
         return {"entities": [{"id": key, "name": key, "config_id": key, "device_id": key, "capabilities": ["refresh"], "available_commands": ["refresh"]} for key in configs], "capabilities": {"refresh": {"kind": "action"}}, "commands": {"refresh": {}}}
 
     @app.get("/state")
-    async def state():
-        return {"entries": configs}
+    async def state(request: Request):
+        return {"entries": configs, "query": dict(request.query_params)}
 
     @app.post("/command")
     async def command(payload: dict):
@@ -79,6 +79,19 @@ async def test_runtime_harness_exercises_asgi_lifecycle_and_restart() -> None:
         assert (await harness.command(command)).json["status"] == "success"
         await harness.restart()
         assert (await harness.entities()).json["entities"] == []
+
+
+@pytest.mark.asyncio
+async def test_state_maps_request_id_argument_to_canonical_refresh_request_id_query() -> None:
+    harness = RuntimeHarness.for_asgi(runtime_factory)
+
+    async with harness:
+        response = await harness.state(refresh=True, request_id="refresh-123")
+
+    assert response.json["query"] == {
+        "refresh": "true",
+        "refresh_request_id": "refresh-123",
+    }
 
 
 @pytest.mark.asyncio

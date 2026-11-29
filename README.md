@@ -65,6 +65,10 @@ Pass an app factory instead of an app to make `await harness.restart()` create a
 fresh process-local runtime. Use `RuntimeHarness.for_http(...)` for a running
 container or process without changing scenario code.
 
+For a canonical on-demand state read, call
+`await harness.state(refresh=True, request_id="refresh-1")`. The harness maps
+that argument to the runtime boundary's `refresh_request_id` query parameter.
+
 The profiles are intentionally small and readable:
 
 - `basic`: health, auth rejection, config, entities, and deconfigure

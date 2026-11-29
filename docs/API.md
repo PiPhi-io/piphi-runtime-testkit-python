@@ -23,6 +23,10 @@ FastAPI/Starlette lifespan startup and shutdown run around each app instance.
 For black-box mode, pass `restart=` to `for_http` as the process/container
 restart callback; scenarios remain transport-neutral.
 
+`state(refresh=True, request_id="refresh-1")` keeps the concise Python argument
+name but sends Core's canonical query string:
+`?refresh=true&refresh_request_id=refresh-1`.
+
 ## Conformance profiles
 
 `ConformanceProfile` contains `basic`, `monitoring`, `actuator`, `restorable`,
