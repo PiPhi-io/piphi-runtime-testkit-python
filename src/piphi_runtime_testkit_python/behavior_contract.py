@@ -86,8 +86,14 @@ def _runtime_state_samples(
     for raw_sample in raw_samples:
         payload = _as_mapping(raw_sample)
         entries = payload.get("entries")
-        if isinstance(entries, (list, tuple)):
-            for entry in entries:
+        if isinstance(entries, Mapping):
+            entry_values = entries.values()
+        elif isinstance(entries, (list, tuple)):
+            entry_values = entries
+        else:
+            entry_values = None
+        if entry_values is not None:
+            for entry in entry_values:
                 mapped_entry = _as_mapping(entry)
                 append_state(mapped_entry.get("latest_state", mapped_entry))
         else:
