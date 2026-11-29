@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.1 - 2026-11-29
+
+Fixed:
+
+- `RuntimeHarness.state(refresh=True, request_id=...)` now sends the canonical
+  `refresh_request_id` query parameter expected by `RuntimeStateService` and
+  maintained PiPhi integrations; the Python method argument remains
+  `request_id` for backward compatibility
+
 ## 0.3.0 - 2026-11-29
 
 Added:
