@@ -1,6 +1,16 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
+from uuid import uuid4
+
+
+@dataclass(frozen=True, slots=True)
+class CommandPayload:
+    """Canonical command request body and matching transport headers."""
+
+    json: dict[str, Any]
+    headers: dict[str, str]
 
 
 def build_runtime_headers(
@@ -18,6 +28,52 @@ def build_runtime_headers(
     if extra_headers:
         headers.update(extra_headers)
     return headers
+
+
+def build_command_payload(
+    *,
+    command: str,
+    config_id: str | None = None,
+    device_id: str | None = None,
+    entity_id: str | None = None,
+    capability_id: str | None = None,
+    args: dict[str, Any] | None = None,
+    command_id: str | None = None,
+    correlation_id: str | None = None,
+    idempotency_key: str | None = None,
+    contract_version: str = "automation.runtime.command.v1",
+) -> CommandPayload:
+    """Build Core's canonical runtime command body and identity headers."""
+
+    normalized_command = str(command or "").strip()
+    if not normalized_command:
+        raise ValueError("command cannot be empty")
+    resolved_command_id = str(command_id or uuid4().hex)
+    resolved_correlation_id = str(correlation_id or resolved_command_id)
+    resolved_idempotency_key = str(idempotency_key or resolved_command_id)
+    command_args = dict(args or {})
+    payload = {
+        "contract_version": contract_version,
+        "command_id": resolved_command_id,
+        "correlation_id": resolved_correlation_id,
+        "idempotency_key": resolved_idempotency_key,
+        "command": normalized_command,
+        "capability_id": capability_id,
+        "config_id": config_id,
+        "device_id": device_id,
+        "entity_id": entity_id,
+        "args": command_args,
+        "params": dict(command_args),
+        "target": {"config_id": config_id, "device_id": device_id},
+    }
+    return CommandPayload(
+        json=payload,
+        headers={
+            "X-PiPhi-Command-Id": resolved_command_id,
+            "X-PiPhi-Correlation-Id": resolved_correlation_id,
+            "X-PiPhi-Idempotency-Key": resolved_idempotency_key,
+        },
+    )
 
 
 def build_config_payload(

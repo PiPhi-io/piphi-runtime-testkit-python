@@ -120,6 +120,16 @@ def test_non_state_conditions_are_outside_telemetry_gate() -> None:
     assert find_behavior_telemetry_issues(behaviors, {}) == []
 
 
+def test_empty_template_condition_group_does_not_invent_a_condition() -> None:
+    behaviors = _behaviors()
+    behaviors["templates"][0]["config"]["conditionTree"] = {"op": "and", "children": []}
+
+    assert_behavior_conditions_match_telemetry(
+        behaviors,
+        {"metrics": {"is_on": True, "brightness": 42}},
+    )
+
+
 def test_mock_core_validates_behaviors_against_captured_telemetry() -> None:
     mock_core = MockCoreServer()
     try:

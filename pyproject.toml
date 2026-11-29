@@ -21,6 +21,9 @@ requires-python = ">=3.11"
 readme = "README.md"
 license = {text = "MIT"}
 
+[project.optional-dependencies]
+asgi = ["httpx>=0.27,<1.0"]
+
 [project.urls]
 Homepage = "https://github.com/PiPhi-io/piphi-runtime-testkit-python#readme"
 Repository = "https://github.com/PiPhi-io/piphi-runtime-testkit-python"
