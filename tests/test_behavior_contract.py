@@ -3,6 +3,7 @@ import pytest
 from piphi_runtime_testkit_python import (
     CapturedRequest,
     MockCoreServer,
+    assert_behavior_conditions_match_state,
     assert_behavior_conditions_match_telemetry,
     find_behavior_telemetry_issues,
 )
@@ -58,6 +59,27 @@ def test_behavior_conditions_accept_fields_aliases_types_and_templates() -> None
     assert_behavior_conditions_match_telemetry(
         _behaviors(),
         {"metrics": {"power_state": True, "brightness": 42}},
+    )
+
+
+def test_behavior_conditions_accept_nested_runtime_state_components() -> None:
+    assert_behavior_conditions_match_state(
+        _behaviors(),
+        {
+            "entries": [{
+                "config_id": "shelly-kitchen",
+                "latest_state": {
+                    "connected": True,
+                    "components": [{
+                        "key": "switch:0",
+                        "type": "switch",
+                        "channel": 0,
+                        "power_state": True,
+                        "brightness": 42,
+                    }],
+                },
+            }],
+        },
     )
 
 

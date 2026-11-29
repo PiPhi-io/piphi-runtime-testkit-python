@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.2 - 2026-11-29
+
+Fixed:
+
+- `assert_cross_contract()` can validate state-backed behavior conditions from
+  representative runtime `/state` samples, including nested
+  `entries[].latest_state.components[]`, without requiring component state to
+  be duplicated in flat telemetry
+- existing `telemetry_samples` validation remains supported when
+  `state_samples` is not supplied
+
 ## 0.3.1 - 2026-11-29
 
 Fixed:

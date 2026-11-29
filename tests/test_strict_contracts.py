@@ -138,3 +138,84 @@ def test_cross_contract_requires_every_behavior_action_and_trigger_to_be_exercis
             exercised_commands=set(),
             captured_event_types={"runtime.config.applied"},
         )
+
+
+def test_cross_contract_validates_shelly_condition_from_runtime_state() -> None:
+    capabilities = {"on": {"kind": "sensor", "unit": "bool"}}
+    entities = {
+        "entities": [{
+            "id": "shelly-aabbccddeeff:switch:0",
+            "name": "Switch 0",
+            "config_id": "shelly-kitchen",
+            "device_id": "shelly-aabbccddeeff",
+            "capabilities": ["on"],
+            "available_commands": [],
+        }],
+        "capabilities": capabilities,
+        "commands": {},
+    }
+    behaviors = {"devices": [{
+        "id": "shelly_device",
+        "capabilities": ["on"],
+        "conditions": [{
+            "id": "switch_is_on",
+            "type": "boolean",
+            "runtime": {"source": "state", "field": "on"},
+        }],
+    }]}
+    state_response = {
+        "entries": [{
+            "config_id": "shelly-kitchen",
+            "device_id": "shelly-aabbccddeeff",
+            "latest_state": {
+                "connected": True,
+                "components": [{
+                    "key": "switch:0",
+                    "type": "switch",
+                    "channel": 0,
+                    "on": True,
+                }],
+            },
+        }],
+    }
+
+    assert_cross_contract(
+        manifest={"capabilities": capabilities, "commands": {}},
+        runtime_entities=entities,
+        behaviors=behaviors,
+        exercised_commands=set(),
+        captured_event_types=set(),
+        telemetry_samples={"metrics": {"switch_0_power_w": 4.2}},
+        state_samples=state_response,
+    )
+
+    with pytest.raises(AssertionError, match="representative state sample"):
+        assert_cross_contract(
+            manifest={"capabilities": capabilities, "commands": {}},
+            runtime_entities=entities,
+            behaviors=behaviors,
+            exercised_commands=set(),
+            captured_event_types=set(),
+            state_samples={"entries": [{"latest_state": {"components": []}}]},
+        )
+
+
+def test_cross_contract_retains_telemetry_sample_compatibility() -> None:
+    behaviors = {"devices": [{
+        "id": "device",
+        "capabilities": ["connected"],
+        "conditions": [{
+            "id": "is_connected",
+            "type": "boolean",
+            "runtime": {"source": "state", "field": "connected"},
+        }],
+    }]}
+
+    assert_cross_contract(
+        manifest={"capabilities": CAPABILITIES, "commands": COMMANDS},
+        runtime_entities=ENTITIES,
+        behaviors=behaviors,
+        exercised_commands=set(),
+        captured_event_types=set(),
+        telemetry_samples={"metrics": {"connected": True}},
+    )
