@@ -62,6 +62,7 @@ The replay assertion requires an explicit `replayed`, `deduplicated`, or
 - `assert_telemetry_payload(payload, headers=..., secret_canary=...)`
 - `assert_event_payload(payload, headers=..., secret_canary=...)`
 - `assert_cross_contract(...)`
+- `assert_behavior_conditions_match_state(...)`
 - `assert_behavior_conditions_match_telemetry(...)`
 - `assert_onboarding_declaration(...)`
 
@@ -71,9 +72,10 @@ timezone-aware timestamps, finite scalar metrics, valid units, event enums, and
 secret-canary absence. Cross-contract checks compare manifest declarations,
 live runtime entities, behavior actions/triggers, exercised commands, and
 captured event types.
-When behaviors advertise state-backed conditions, pass representative
-`telemetry_samples`; parameter-driven conditions must be named in
-`dynamic_condition_ids` rather than silently skipped.
+When behaviors advertise state-backed conditions, prefer representative
+`state_samples`; legacy callers may continue passing `telemetry_samples`.
+Parameter-driven conditions must be named in `dynamic_condition_ids` rather
+than silently skipped.
 
 ## Mock Core and deterministic waits
 
@@ -146,3 +148,27 @@ SQLite command ledger in a temporary persistent path shared by both app
 instances. Existing `mock_core.assert_*_sent` calls remain compatible; polling
 loops can be replaced directly with `await wait_for_telemetry(...)` and
 `await wait_for_event(...)`.
+
+State-backed behavior conditions should be checked against the runtime state
+that actually carries them, rather than duplicating component fields in flat
+telemetry. `assert_cross_contract` accepts a complete `/state` response and
+understands `entries[].latest_state.components[]`:
+
+```python
+state_response = await harness.state()
+assert_cross_contract(
+    manifest=manifest,
+    runtime_entities=entities_response.json,
+    behaviors=behaviors,
+    exercised_commands={"refresh", "set_switch"},
+    captured_event_types={"runtime.config.applied", "shelly.input.event"},
+    telemetry_samples=mock_core.telemetry_payloads,  # remains compatible
+    state_samples=state_response.json,
+)
+```
+
+For Shelly, remove `dynamic_condition_ids={"switch_is_on"}` when adding
+`state_samples=state_response.json`. The `switch_is_on` condition is then
+validated honestly from each nested component's `on` field. The standalone
+`assert_behavior_conditions_match_state(behaviors, state_samples)` assertion
+is available for focused behavior-contract tests.

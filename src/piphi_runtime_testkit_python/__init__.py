@@ -32,6 +32,8 @@ from .camera import (
 from .behavior_contract import (
     BehaviorTelemetryIssue,
     assert_behavior_conditions_match_telemetry,
+    assert_behavior_conditions_match_state,
+    find_behavior_state_issues,
     find_behavior_telemetry_issues,
 )
 from .mock_core import CapturedRequest, MockCoreServer, RUNTIME_CONFIG_FETCH_PATH
@@ -77,6 +79,7 @@ __all__ = [
     "assert_onboarding_declaration",
     "assert_camera_capability",
     "assert_behavior_conditions_match_telemetry",
+    "assert_behavior_conditions_match_state",
     "assert_event_sent",
     "assert_event_payload",
     "assert_never_event",
@@ -95,6 +98,7 @@ __all__ = [
     "build_core_config_row",
     "build_runtime_headers",
     "find_behavior_telemetry_issues",
+    "find_behavior_state_issues",
     "wait_for_event",
     "wait_for_request",
     "wait_for_telemetry",

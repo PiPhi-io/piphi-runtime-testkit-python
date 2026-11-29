@@ -1,10 +1,13 @@
 from __future__ import annotations
 
-from collections.abc import Mapping, Set
+from collections.abc import Iterable, Mapping, Set
 from typing import Any
 
 from .assertions import assert_entities_response
-from .behavior_contract import assert_behavior_conditions_match_telemetry
+from .behavior_contract import (
+    assert_behavior_conditions_match_state,
+    assert_behavior_conditions_match_telemetry,
+)
 
 
 def _mapping_keys(value: Any) -> set[str]:
@@ -18,10 +21,15 @@ def assert_cross_contract(
     behaviors: Mapping[str, Any],
     exercised_commands: Set[str],
     captured_event_types: Set[str],
-    telemetry_samples: list[Mapping[str, Any]] | None = None,
+    telemetry_samples: Iterable[Mapping[str, Any]] | Mapping[str, Any] | None = None,
+    state_samples: Iterable[Mapping[str, Any]] | Mapping[str, Any] | None = None,
     dynamic_condition_ids: Set[str] = frozenset(),
 ) -> None:
-    """Check manifest, runtime, behaviors, and observed execution as one contract."""
+    """Check manifest, runtime, behaviors, and observed execution as one contract.
+
+    State samples take precedence for state-backed behavior conditions. Existing
+    telemetry-only callers retain the legacy validation path.
+    """
 
     assert_entities_response(runtime_entities, strict=True)
     manifest_capabilities = _mapping_keys(manifest.get("capabilities"))
@@ -63,9 +71,16 @@ def assert_cross_contract(
         for device in behaviors.get("devices", [])
     )
     if has_conditions:
-        if telemetry_samples is None:
-            issues.append("behavior conditions were advertised but no telemetry samples were supplied")
-        else:
+        if state_samples is not None:
+            try:
+                assert_behavior_conditions_match_state(
+                    behaviors,
+                    state_samples,
+                    dynamic_condition_ids=dynamic_condition_ids,
+                )
+            except AssertionError as exc:
+                issues.append(str(exc))
+        elif telemetry_samples is not None:
             try:
                 assert_behavior_conditions_match_telemetry(
                     behaviors,
@@ -74,5 +89,9 @@ def assert_cross_contract(
                 )
             except AssertionError as exc:
                 issues.append(str(exc))
+        else:
+            issues.append(
+                "behavior conditions were advertised but no state or telemetry samples were supplied"
+            )
     if issues:
         raise AssertionError("Cross-contract conformance failed:\n- " + "\n- ".join(issues))
