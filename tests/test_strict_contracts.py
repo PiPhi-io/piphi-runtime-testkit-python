@@ -140,13 +140,13 @@ def test_cross_contract_requires_every_behavior_action_and_trigger_to_be_exercis
         )
 
 
-def test_cross_contract_validates_shelly_condition_from_runtime_state() -> None:
+def test_cross_contract_validates_shelly_condition_from_keyed_runtime_state_entries() -> None:
     capabilities = {"on": {"kind": "sensor", "unit": "bool"}}
     entities = {
         "entities": [{
             "id": "shelly-aabbccddeeff:switch:0",
             "name": "Switch 0",
-            "config_id": "shelly-kitchen",
+            "config_id": "shelly-test",
             "device_id": "shelly-aabbccddeeff",
             "capabilities": ["on"],
             "available_commands": [],
@@ -164,8 +164,8 @@ def test_cross_contract_validates_shelly_condition_from_runtime_state() -> None:
         }],
     }]}
     state_response = {
-        "entries": [{
-            "config_id": "shelly-kitchen",
+        "entries": {"shelly-test": {
+            "config_id": "shelly-test",
             "device_id": "shelly-aabbccddeeff",
             "latest_state": {
                 "connected": True,
@@ -173,10 +173,10 @@ def test_cross_contract_validates_shelly_condition_from_runtime_state() -> None:
                     "key": "switch:0",
                     "type": "switch",
                     "channel": 0,
-                    "on": True,
+                    "on": False,
                 }],
             },
-        }],
+        }},
     }
 
     assert_cross_contract(

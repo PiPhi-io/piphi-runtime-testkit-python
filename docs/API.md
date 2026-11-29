@@ -74,6 +74,8 @@ live runtime entities, behavior actions/triggers, exercised commands, and
 captured event types.
 When behaviors advertise state-backed conditions, prefer representative
 `state_samples`; legacy callers may continue passing `telemetry_samples`.
+Runtime state may contain either keyed `entries.<config_id>` objects (the
+canonical `RuntimeStateService` response) or list-shaped `entries`.
 Parameter-driven conditions must be named in `dynamic_condition_ids` rather
 than silently skipped.
 
@@ -152,7 +154,8 @@ loops can be replaced directly with `await wait_for_telemetry(...)` and
 State-backed behavior conditions should be checked against the runtime state
 that actually carries them, rather than duplicating component fields in flat
 telemetry. `assert_cross_contract` accepts a complete `/state` response and
-understands `entries[].latest_state.components[]`:
+understands both `entries.<config_id>.latest_state.components[]` and the
+legacy `entries[].latest_state.components[]` shape:
 
 ```python
 state_response = await harness.state()

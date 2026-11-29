@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.3 - 2026-11-29
+
+Fixed:
+
+- runtime state condition validation now accepts the canonical
+  `entries.<config_id>.latest_state.components[]` response returned by
+  `RuntimeStateService`, while preserving list-shaped `entries` compatibility
+
 ## 0.3.2 - 2026-11-29
 
 Fixed:
